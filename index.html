@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wingo 1 Min Timer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        .period-box {
+            background: #f0f0f0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .period-number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #764ba2;
+            margin: 10px 0;
+        }
+        .timer-circle {
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+            position: relative;
+        }
+        .timer-svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+        .timer-background {
+            fill: none;
+            stroke: #f0f0f0;
+            stroke-width: 8;
+        }
+        .timer-progress {
+            fill: none;
+            stroke: #764ba2;
+            stroke-width: 8;
+            stroke-linecap: round;
+            stroke-dasharray: 565.48;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 1s linear;
+        }
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 36px;
+            font-weight: bold;
+            color: #333;
+        }
+        .timer-label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .bet-amount {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .bet-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        .game-status {
+            font-size: 18px;
+            color: #333;
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 10px;
+            background: #f9f9f9;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        .bet-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .reset-btn {
+            background: #f0f0f0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 WINGO 1 MIN GAME</h1>
+        
+        <div class="period-box">
+            <div class="period-label">Current Period</div>
+            <div class="period-number" id="periodDisplay">20240315001</div>
+        </div>
+
+        <div class="timer-circle">
+            <svg class="timer-svg">
+                <circle class="timer-background" cx="100" cy="100" r="90"></circle>
+                <circle class="timer-progress" id="timerProgress" cx="100" cy="100" r="90"></circle>
+            </svg>
+            <div class="timer-text" id="timerDisplay">60</div>
+            <div class="timer-label">seconds remaining</div>
+        </div>
+
+        <div class="game-status" id="statusDisplay">
+            Betting Open
+        </div>
+
+        <div class="bet-amount">
+            <div class="bet-label">Current Bet Amount</div>
+            <span id="betAmount">₹100</span>
+        </div>
+
+        <div class="controls">
+            <button class="bet-btn" onclick="placeBet()">Place Bet</button>
+            <button class="reset-btn" onclick="resetGame()">Reset</button>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let timeLeft = 60; // seconds
+        let period = 20240315001; // Starting period number
+        let betAmount = 100; // Starting bet amount
+        let timerInterval = null;
+        let gameActive = true;
+        let progressOffset = 565.48; // Full circle circumference (2 * π * 90)
+        
+        // Get DOM elements
+        const periodDisplay = document.getElementById('periodDisplay');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const statusDisplay = document.getElementById('statusDisplay');
+        const betAmountSpan = document.getElementById('betAmount');
+        const timerProgress = document.getElementById('timerProgress');
+        
+        // Initialize timer progress
+        function updateProgress() {
+            const percentage = timeLeft / 60;
+            const offset = progressOffset * (1 - percentage);
+            timerProgress.style.strokeDashoffset = offset;
+        }
+        
+        // Update period number (wingo 1 min match)
+        function updatePeriod() {
+            // Format: YYYYMMDD + 3-digit sequence
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            
+            // Increment period number (simulate wingo pattern)
+            period++;
+            
+            // Format display: YYYYMMDD + 3-digit period
+            const dateStr = `${year}${month}${day}`;
+            const periodSeq = String(period % 1000).padStart(3, '0');
+            periodDisplay.textContent = `${dateStr}${periodSeq}`;
+        }
+        
+        // Update bet amount (random fluctuation)
+        function updateBetAmount() {
+            // Simulate bet amount changes (100-1000 range)
+            const change = Math.floor(Math.random() * 100) - 20; // -20 to +80
+            betAmount = Math.max(100, Math.min(1000, betAmount + change));
+            betAmountSpan.textContent = `₹${betAmount}`;
+        }
+        
+        // Timer function
+        function startTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+                updateProgress();
+                
+                // Check game status
+                if (timeLeft <= 10) {
+                    statusDisplay.textContent = "Closing Soon!";
+                    statusDisplay.style.background = "#ffeb3b";
+                }
+                
+                if (timeLeft <= 5) {
+                    statusDisplay.textContent = "Final Countdown!";
+                    statusDisplay.style.background = "#ff9800";
+                    statusDisplay.style.color = "white";
+                }
+                
+                // When timer reaches 0
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    
+                    // Game result
+                    statusDisplay.textContent = "Result Declared! 🎲";
+                    statusDisplay.style.background = "#4caf50";
+                    statusDisplay.style.color = "white";
+                    
+                    // Update period for next game
+                    updatePeriod();
+                    
+                    // Update bet amount for next game
+                    updateBetAmount();
+                    
+                    // Reset timer for next round after 3 seconds
+                    setTimeout(() => {
+                        timeLeft = 60;
+                        timerDisplay.textContent = timeLeft;
+                        updateProgress();
+                        statusDisplay.textContent = "Betting Open";
+                        statusDisplay.style.background = "#f9f9f9";
+                        statusDisplay.style.color = "#333";
+                        gameActive = true;
+                        
+                        // Start next round
+                        startTimer();
+                    }, 3000);
+                }
+            }, 1000);
+        }
+        
+        // Place bet function
+        function placeBet() {
+            if (timeLeft > 5) {
+                alert(`✅ Bet placed successfully for ₹${betAmount}!`);
+                // Small bet amount change on bet placement
+                updateBetAmount();
+            } else {
+                alert("❌ Cannot place bet in last 5 seconds!");
+            }
+        }
+        
+        // Reset game
+        function resetGame() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            
+            // Reset all values
+            timeLeft = 60;
+            period = 20240315001;
+            betAmount = 100;
+            gameActive = true;
+            
+            // Update display
+            timerDisplay.textContent = timeLeft;
+            periodDisplay.textContent = period;
+            betAmountSpan.textContent = `₹${betAmount}`;
+            statusDisplay.textContent = "Betting Open";
+            statusDisplay.style.background = "#f9f9f9";
+            statusDisplay.style.color = "#333";
+            updateProgress();
+            
+            // Restart timer
+            startTimer();
+            
+            alert("Game reset successfully!");
+        }
+        
+        // Auto-update period every minute (for external sync)
+        function syncWithWingo() {
+            setInterval(() => {
+                // This simulates server sync
+                const now = new Date();
+                if (now.getSeconds() === 0) {
+                    updatePeriod();
+                }
+            }, 1000);
+        }
+        
+        // Start everything
+        startTimer();
+        syncWithWingo();
+        
+        // Update bet amount periodically (random changes)
+        setInterval(() => {
+            if (gameActive && timeLeft > 10) {
+                // 30% chance of bet amount change
+                if (Math.random() < 0.3) {
+                    updateBetAmount();
+                }
+            }
+        }, 5000);
+        
+        // Add touch/click support for mobile
+        document.addEventListener('touchstart', function() {}, {passive: true});
+        
+    </script>
+</body>
+</html>
